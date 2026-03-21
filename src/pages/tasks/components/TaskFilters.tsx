@@ -27,18 +27,37 @@ function FilterGroup<T extends string>({ options, value, onChange }: {
   );
 }
 
-export function TaskFilters({ statusFilter, roleFilter, count, onStatusChange, onRoleChange }: {
+export function TaskFilters({ statusFilter, roleFilter, count, deleteMode, onStatusChange, onRoleChange, onToggleDeleteMode }: {
   statusFilter: 'all' | TaskStatus;
   roleFilter: 'all' | AgentRole;
   count: number;
+  deleteMode?: boolean;
   onStatusChange: (value: 'all' | TaskStatus) => void;
   onRoleChange: (value: 'all' | AgentRole) => void;
+  onToggleDeleteMode?: () => void;
 }) {
   return (
     <div className="flex flex-wrap items-center gap-3 mb-5">
       <FilterGroup options={statusOptions} value={statusFilter} onChange={onStatusChange} />
       <FilterGroup options={roleOptions} value={roleFilter} onChange={onRoleChange} />
-      <span className="text-xs text-gray-400 dark:text-gray-500 ml-auto">{count} tasks</span>
+      <div className="flex items-center gap-3 ml-auto">
+        {onToggleDeleteMode && count > 0 && (
+          <button
+            onClick={onToggleDeleteMode}
+            className={`flex items-center gap-1.5 text-xs font-medium px-4 py-2 rounded-xl border transition-colors ${
+              deleteMode
+                ? 'border-amber-400 dark:border-amber-600 bg-amber-100 dark:bg-amber-900/30 text-amber-700 dark:text-amber-400'
+                : 'border-gray-300 dark:border-gray-600 text-gray-500 dark:text-gray-400 hover:border-amber-400 dark:hover:border-amber-600 hover:text-amber-600 dark:hover:text-amber-400'
+            }`}
+          >
+            <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+              <path strokeLinecap="round" strokeLinejoin="round" d="M9 12.75 11.25 15 15 9.75M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" />
+            </svg>
+            {deleteMode ? 'Done' : 'Select'}
+          </button>
+        )}
+        <span className="text-xs text-gray-400 dark:text-gray-500">{count} tasks</span>
+      </div>
     </div>
   );
 }

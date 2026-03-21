@@ -26,6 +26,7 @@ export interface TaskRerun {
   durationSec: number | null;
   createdAt: string;
   completedAt: string | null;
+  approved: boolean;
 }
 
 export interface TaskDetail extends TaskListItem {
@@ -35,6 +36,8 @@ export interface TaskDetail extends TaskListItem {
   externalLinks: string[];
   reruns: TaskRerun[];
   hasActiveRerun: boolean;
+  approved: boolean;
+  parentTaskId: string | null;
 }
 
 export interface TaskPage {
@@ -54,4 +57,8 @@ export interface TaskListParams {
 
 export interface RerunResponse {
   taskId: string;
+}
+
+export interface ApproveResponse {
+  approved: boolean;
 }

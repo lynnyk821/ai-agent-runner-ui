@@ -1,13 +1,15 @@
-import { useParams, Link } from 'react-router';
+import { useState, useEffect } from 'react';
+import { useParams, Link, useNavigate } from 'react-router';
 import { motion } from 'framer-motion';
 import { Card } from '../../common/components/Card.tsx';
 import { StatusBadge } from '../../common/components/StatusBadge.tsx';
 import { RoleBadge } from '../../common/components/RoleBadge.tsx';
-import { useTaskDetail } from './hooks/useTasks.ts';
+import { useTaskDetail, useApproveTask, useDeleteTask } from './hooks/useTasks.ts';
 import { TaskResponse } from './components/TaskResponse.tsx';
 import { TaskError } from './components/TaskError.tsx';
 import { RerunButton } from './components/RerunButton.tsx';
 import { TaskReruns } from './components/TaskReruns.tsx';
+import { ConfirmDialog } from './components/ConfirmDialog.tsx';
 import { TaskDetailSkeleton, ErrorBanner } from './components/Skeletons.tsx';
 import type { TaskSource } from './types.ts';
 
@@ -28,18 +30,42 @@ function Stat({ label, value }: { label: string; value: string }) {
 
 export function TaskDetail() {
   const { taskId } = useParams<{ taskId: string }>();
+  const navigate = useNavigate();
   const { data: task, isLoading, error, refetch } = useTaskDetail(taskId);
+  const { mutate: approve, isPending: isApproving } = useApproveTask(taskId, task?.parentTaskId);
+  const { mutate: deleteTaskMut, isPending: isDeleting } = useDeleteTask();
+  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+
+  useEffect(() => { setShowDeleteConfirm(false); }, [taskId]);
+
+  const parentId = task?.parentTaskId;
+  const isActive = task ? ['IN_PROGRESS', 'PENDING'].includes(task.status) : true;
 
   const backLink = (
-    <Link
-      to="/tasks"
-      className="inline-flex items-center gap-1.5 text-sm text-gray-400 dark:text-gray-500 hover:text-gray-600 dark:hover:text-gray-300 mb-4 transition-colors"
-    >
-      <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-        <path strokeLinecap="round" strokeLinejoin="round" d="M15.75 19.5L8.25 12l7.5-7.5" />
-      </svg>
-      Back to tasks
-    </Link>
+    <div className="flex items-center gap-3 mb-4">
+      {parentId && (
+        <Link
+          to={`/tasks/${parentId}`}
+          className="inline-flex items-center gap-1.5 text-sm text-gray-400 dark:text-gray-500 hover:text-gray-600 dark:hover:text-gray-300 transition-colors"
+        >
+          <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+            <path strokeLinecap="round" strokeLinejoin="round" d="M15.75 19.5L8.25 12l7.5-7.5" />
+          </svg>
+          {parentId}
+        </Link>
+      )}
+      <Link
+        to="/tasks"
+        className="inline-flex items-center gap-1.5 text-sm text-gray-400 dark:text-gray-500 hover:text-gray-600 dark:hover:text-gray-300 transition-colors"
+      >
+        {!parentId && (
+          <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+            <path strokeLinecap="round" strokeLinejoin="round" d="M15.75 19.5L8.25 12l7.5-7.5" />
+          </svg>
+        )}
+        {parentId ? '/ All tasks' : 'Back to tasks'}
+      </Link>
+    </div>
   );
 
   if (isLoading) {
@@ -75,12 +101,18 @@ export function TaskDetail() {
               <span className="text-lg font-mono font-bold text-gray-800 dark:text-gray-100">{task.id}</span>
               <RoleBadge role={task.type} />
               <StatusBadge status={task.status} />
-              <span className="text-xs text-gray-400 dark:text-gray-500">
+              <span className="text-xs text-gray-600 dark:text-gray-300">
                 {src.icon} {src.label}
-                {task.sourceId && ` #${task.sourceId}`}
+                {task.sourceId && <span className="font-mono"> #{task.sourceId}</span>}
               </span>
               {task.storyType && (
-                <span className="text-[10px] font-medium px-1.5 py-0.5 rounded bg-gray-100 dark:bg-gray-700/50 text-gray-500 dark:text-gray-400">
+                <span className={`text-[10px] font-medium px-1.5 py-0.5 rounded ${
+                  task.storyType === 'bug'
+                    ? 'bg-red-100 dark:bg-red-900/25 text-red-600 dark:text-red-400'
+                    : task.storyType === 'feature'
+                      ? 'bg-blue-100 dark:bg-blue-900/25 text-blue-600 dark:text-blue-400'
+                      : 'bg-gray-100 dark:bg-gray-700/50 text-gray-500 dark:text-gray-400'
+                }`}>
                   {task.storyType}
                 </span>
               )}
@@ -105,7 +137,19 @@ export function TaskDetail() {
               </div>
             )}
           </div>
-          <RerunButton type={task.type} description={task.description} parentTaskId={task.id} status={task.status} reruns={task.reruns} hasActiveSibling={task.hasActiveRerun} />
+          <div className="flex items-center gap-2 flex-shrink-0">
+            <RerunButton type={task.type} description={task.description} parentTaskId={task.id} status={task.status} reruns={task.reruns} hasActiveSibling={task.hasActiveRerun} />
+            <button
+              onClick={() => setShowDeleteConfirm(true)}
+              disabled={isActive}
+              className="flex items-center gap-1.5 text-xs font-medium px-3 py-1.5 rounded-lg border border-red-300 dark:border-red-700 text-red-500 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
+            >
+              <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                <path strokeLinecap="round" strokeLinejoin="round" d="m14.74 9-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 0 1-2.244 2.077H8.084a2.25 2.25 0 0 1-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 0 0-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 0 1 3.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 0 0-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 0 0-7.5 0" />
+              </svg>
+              Delete
+            </button>
+          </div>
         </div>
 
         <div className="flex items-center gap-6 text-xs border-t border-gray-100 dark:border-gray-700 pt-3 flex-wrap">
@@ -123,10 +167,32 @@ export function TaskDetail() {
       <TaskReruns reruns={task.reruns} />
 
       {task.response && (
-        <TaskResponse response={task.response} source={task.source} sourceId={task.sourceId} />
+        <TaskResponse
+          response={task.response}
+          source={task.source}
+          sourceId={task.sourceId}
+          onApprove={() => approve(task.id)}
+          isApproving={isApproving}
+          approved={task.approved}
+        />
       )}
 
       {task.errorMessage && <TaskError message={task.errorMessage} />}
+
+      {showDeleteConfirm && (
+        <ConfirmDialog
+          title={`Delete ${task.id}?`}
+          message={task.reruns?.length
+            ? `This will also remove ${task.reruns.length} rerun${task.reruns.length > 1 ? 's' : ''} and all results.`
+            : 'This will remove the task and all results. This action cannot be undone.'
+          }
+          onConfirm={() => deleteTaskMut(task.id, {
+            onSuccess: () => { setShowDeleteConfirm(false); navigate(parentId ? `/tasks/${parentId}` : '/tasks'); },
+          })}
+          onCancel={() => setShowDeleteConfirm(false)}
+          isPending={isDeleting}
+        />
+      )}
     </motion.div>
   );
 }

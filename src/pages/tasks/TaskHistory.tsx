@@ -1,16 +1,19 @@
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useCallback } from 'react';
 import { motion } from 'framer-motion';
 import { PageHeader } from '../../common/components/PageHeader.tsx';
 import { useTaskList } from './hooks/useTasks.ts';
 import { StatCard } from './components/StatCard.tsx';
 import { TaskRow } from './components/TaskRow.tsx';
 import { TaskFilters } from './components/TaskFilters.tsx';
+import { BulkToolbar } from './components/BulkToolbar.tsx';
 import { TaskListSkeleton, ErrorBanner } from './components/Skeletons.tsx';
 import type { AgentRole, TaskStatus } from '../../types/index.ts';
 
 export function TaskHistory() {
   const [statusFilter, setStatusFilter] = useState<'all' | TaskStatus>('all');
   const [roleFilter, setRoleFilter] = useState<'all' | AgentRole>('all');
+  const [deleteMode, setDeleteMode] = useState(false);
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
 
   const { data, isLoading, error, refetch } = useTaskList();
 
@@ -22,6 +25,20 @@ export function TaskHistory() {
     if (roleFilter !== 'all') result = result.filter((t) => t.type === roleFilter);
     return result;
   }, [items, statusFilter, roleFilter]);
+
+  const toggleOne = useCallback((id: string) => {
+    setSelectedIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  }, []);
+
+  const exitDeleteMode = useCallback(() => {
+    setDeleteMode(false);
+    setSelectedIds(new Set());
+  }, []);
 
   const stats = useMemo(() => {
     const passed = items.filter((t) => t.status === 'PASSED').length;
@@ -54,9 +71,15 @@ export function TaskHistory() {
         statusFilter={statusFilter}
         roleFilter={roleFilter}
         count={filtered.length}
+        deleteMode={deleteMode}
         onStatusChange={setStatusFilter}
         onRoleChange={setRoleFilter}
+        onToggleDeleteMode={() => deleteMode ? exitDeleteMode() : setDeleteMode(true)}
       />
+
+      {deleteMode && (
+        <BulkToolbar selectedIds={[...selectedIds]} onClear={exitDeleteMode} />
+      )}
 
       {error && <ErrorBanner message={error instanceof Error ? error.message : 'Failed to load tasks'} onRetry={() => refetch()} />}
       {isLoading && <TaskListSkeleton />}
@@ -68,7 +91,14 @@ export function TaskHistory() {
       {!isLoading && !error && filtered.length > 0 && (
         <div className="space-y-2">
           {filtered.map((task, i) => (
-            <TaskRow key={task.id} task={task} index={i} />
+            <TaskRow
+              key={task.id}
+              task={task}
+              index={i}
+              deleteMode={deleteMode}
+              selected={selectedIds.has(task.id)}
+              onToggle={toggleOne}
+            />
           ))}
         </div>
       )}

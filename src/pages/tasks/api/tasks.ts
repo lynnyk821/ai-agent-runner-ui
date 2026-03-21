@@ -1,6 +1,6 @@
 import { apiClient } from '../../../api/client.ts';
 import type { AgentRole, TaskStatus } from '../../../types/index.ts';
-import type { TaskListItem, TaskDetail, TaskRerun, TaskPage, TaskSource, TaskListParams, RerunResponse } from '../types.ts';
+import type { TaskListItem, TaskDetail, TaskRerun, TaskPage, TaskSource, TaskListParams, RerunResponse, ApproveResponse } from '../types.ts';
 
 // --- Backend DTOs ---
 
@@ -31,6 +31,7 @@ interface BackendRerun {
   durationSec: number | null;
   createdAt: string;
   completedAt: string | null;
+  approved: boolean | null;
 }
 
 interface BackendTaskDetail extends BackendTaskListItem {
@@ -40,6 +41,8 @@ interface BackendTaskDetail extends BackendTaskListItem {
   externalLinks: string[] | null;
   reruns: BackendRerun[] | null;
   hasActiveRerun: boolean | null;
+  approved: boolean | null;
+  parentTaskId: number | null;
 }
 
 interface BackendPageResponse<T> {
@@ -106,6 +109,7 @@ function mapRerun(item: BackendRerun): TaskRerun {
     durationSec: item.durationSec,
     createdAt: item.createdAt,
     completedAt: item.completedAt,
+    approved: item.approved ?? false,
   };
 }
 
@@ -120,6 +124,8 @@ function mapTaskDetail(item: BackendTaskDetail): TaskDetail {
       : item.externalLinks ? [item.externalLinks] : [],
     reruns: Array.isArray(item.reruns) ? item.reruns.map(mapRerun) : [],
     hasActiveRerun: item.hasActiveRerun ?? false,
+    approved: item.approved ?? false,
+    parentTaskId: item.parentTaskId ? `TASK-${item.parentTaskId}` : null,
   };
 }
 
@@ -153,11 +159,29 @@ export async function fetchTask(taskId: string): Promise<TaskDetail> {
   return mapTaskDetail(data);
 }
 
-export async function rerunTask(type: AgentRole, description: string, parentTaskId?: string): Promise<RerunResponse> {
+export async function rerunTask(type: AgentRole, description: string, parentTaskId?: string, additionalContext?: string): Promise<RerunResponse> {
   const numericParentId = parentTaskId ? Number(parentTaskId.replace(/^TASK-/, '')) : undefined;
   const { data } = await apiClient.post<{ taskId: number; type: string; status: string; createdAt: string }>(
     '/api/agents/run',
-    { type, description, parentTaskId: numericParentId },
+    { type, description, parentTaskId: numericParentId, additionalContext: additionalContext || undefined },
   );
   return { taskId: `TASK-${data.taskId}` };
 }
+
+export async function approveTask(taskId: string): Promise<ApproveResponse> {
+  const numericId = taskId.replace(/^TASK-/, '');
+  const { data } = await apiClient.post<ApproveResponse>(`/api/agents/tasks/${numericId}/approve`);
+  return data;
+}
+
+export async function deleteTask(taskId: string): Promise<void> {
+  const numericId = taskId.replace(/^TASK-/, '');
+  await apiClient.delete(`/api/agents/tasks/${numericId}`);
+}
+
+export async function bulkDeleteTasks(taskIds: string[]): Promise<{ deleted: number }> {
+  const numericIds = taskIds.map((id) => Number(id.replace(/^TASK-/, '')));
+  const { data } = await apiClient.post<{ deleted: number }>('/api/agents/tasks/bulk-delete', { taskIds: numericIds });
+  return data;
+}
+
