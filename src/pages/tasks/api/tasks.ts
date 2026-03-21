@@ -1,0 +1,163 @@
+import { apiClient } from '../../../api/client.ts';
+import type { AgentRole, TaskStatus } from '../../../types/index.ts';
+import type { TaskListItem, TaskDetail, TaskRerun, TaskPage, TaskSource, TaskListParams, RerunResponse } from '../types.ts';
+
+// --- Backend DTOs ---
+
+type BackendTaskType = 'QA_REVIEW' | 'DEV_TASK' | 'CODE_REVIEW' | 'PM_TASK' | 'GENERAL_TASK';
+type BackendTaskSource = 'API' | 'SHORTCUT' | 'SLACK';
+
+interface BackendTaskListItem {
+  id: number;
+  type: BackendTaskType;
+  description: string | null;
+  status: TaskStatus;
+  source: BackendTaskSource | null;
+  sourceId: string | null;
+  model: string | null;
+  inputTokens: number | null;
+  outputTokens: number | null;
+  estimatedCost: number | null;
+  durationSec: number | null;
+  createdAt: string;
+  completedAt: string | null;
+  rerunCount: number | null;
+}
+
+interface BackendRerun {
+  id: number;
+  status: TaskStatus;
+  estimatedCost: number | null;
+  durationSec: number | null;
+  createdAt: string;
+  completedAt: string | null;
+}
+
+interface BackendTaskDetail extends BackendTaskListItem {
+  rawOutput: string | null;
+  errorMessage: string | null;
+  storyType: string | null;
+  externalLinks: string[] | null;
+  reruns: BackendRerun[] | null;
+  hasActiveRerun: boolean | null;
+}
+
+interface BackendPageResponse<T> {
+  content: T[];
+  totalElements: number;
+  page: number;
+  size: number;
+}
+
+// --- Mappers ---
+
+const typeMap: Record<BackendTaskType, AgentRole> = {
+  QA_REVIEW: 'QA',
+  DEV_TASK: 'DEV',
+  CODE_REVIEW: 'CODE_REVIEW',
+  PM_TASK: 'PM',
+  GENERAL_TASK: 'GENERAL',
+};
+
+const typeMapReverse: Record<AgentRole, BackendTaskType> = {
+  QA: 'QA_REVIEW',
+  DEV: 'DEV_TASK',
+  CODE_REVIEW: 'CODE_REVIEW',
+  PM: 'PM_TASK',
+  GENERAL: 'GENERAL_TASK',
+};
+
+const sourceMap: Record<BackendTaskSource, TaskSource> = {
+  API: 'manual',
+  SHORTCUT: 'shortcut',
+  SLACK: 'slack',
+};
+
+const sourceMapReverse: Record<TaskSource, BackendTaskSource> = {
+  manual: 'API',
+  shortcut: 'SHORTCUT',
+  slack: 'SLACK',
+};
+
+function mapTaskListItem(item: BackendTaskListItem): TaskListItem {
+  return {
+    id: `TASK-${item.id}`,
+    type: typeMap[item.type] ?? 'GENERAL',
+    description: item.description ?? '',
+    status: item.status,
+    source: item.source ? sourceMap[item.source] : 'manual',
+    sourceId: item.sourceId ?? undefined,
+    model: item.model,
+    inputTokens: item.inputTokens,
+    outputTokens: item.outputTokens,
+    costUsd: item.estimatedCost,
+    durationSec: item.durationSec,
+    createdAt: item.createdAt,
+    completedAt: item.completedAt,
+    rerunCount: item.rerunCount ?? 0,
+  };
+}
+
+function mapRerun(item: BackendRerun): TaskRerun {
+  return {
+    id: `TASK-${item.id}`,
+    status: item.status,
+    costUsd: item.estimatedCost,
+    durationSec: item.durationSec,
+    createdAt: item.createdAt,
+    completedAt: item.completedAt,
+  };
+}
+
+function mapTaskDetail(item: BackendTaskDetail): TaskDetail {
+  return {
+    ...mapTaskListItem(item),
+    response: item.rawOutput ?? null,
+    errorMessage: item.errorMessage ?? null,
+    storyType: item.storyType ?? null,
+    externalLinks: Array.isArray(item.externalLinks)
+      ? item.externalLinks
+      : item.externalLinks ? [item.externalLinks] : [],
+    reruns: Array.isArray(item.reruns) ? item.reruns.map(mapRerun) : [],
+    hasActiveRerun: item.hasActiveRerun ?? false,
+  };
+}
+
+// --- API functions ---
+
+export async function fetchTasks(params?: TaskListParams): Promise<TaskPage> {
+  const queryParams: Record<string, string> = {};
+
+  if (params?.status) queryParams.status = params.status;
+  if (params?.type) queryParams.type = typeMapReverse[params.type];
+  if (params?.source) queryParams.source = sourceMapReverse[params.source];
+  if (params?.page != null) queryParams.page = String(params.page);
+  if (params?.size != null) queryParams.size = String(params.size);
+
+  const { data } = await apiClient.get<BackendPageResponse<BackendTaskListItem>>(
+    '/api/agents/tasks',
+    { params: queryParams },
+  );
+
+  return {
+    items: data.content.map(mapTaskListItem),
+    total: data.totalElements,
+    page: data.page,
+    size: data.size,
+  };
+}
+
+export async function fetchTask(taskId: string): Promise<TaskDetail> {
+  const numericId = taskId.replace(/^TASK-/, '');
+  const { data } = await apiClient.get<BackendTaskDetail>(`/api/agents/tasks/${numericId}`);
+  return mapTaskDetail(data);
+}
+
+export async function rerunTask(type: AgentRole, description: string, parentTaskId?: string): Promise<RerunResponse> {
+  const numericParentId = parentTaskId ? Number(parentTaskId.replace(/^TASK-/, '')) : undefined;
+  const { data } = await apiClient.post<{ taskId: number; type: string; status: string; createdAt: string }>(
+    '/api/agents/run',
+    { type, description, parentTaskId: numericParentId },
+  );
+  return { taskId: `TASK-${data.taskId}` };
+}

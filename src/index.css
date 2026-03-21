@@ -1,0 +1,54 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-sans: 'Space Grotesk', ui-sans-serif, system-ui, sans-serif;
+}
+
+/* JetBrains Darcula-inspired dark palette */
+.dark {
+  --color-gray-50:  #e8e8e8;
+  --color-gray-100: #d4d4d4;
+  --color-gray-200: #bbbbbb;
+  --color-gray-300: #a9b7c6;
+  --color-gray-400: #999999;
+  --color-gray-500: #808080;
+  --color-gray-600: #5e6366;
+  --color-gray-700: #4e5254;
+  --color-gray-800: #3c3f41;
+  --color-gray-900: #2b2b2b;
+  --color-gray-950: #1e1e1e;
+
+  /* Darcula accent — keyword orange #CC7832 */
+  --color-amber-400: #cc7832;
+  --color-amber-500: #cc7832;
+  --color-amber-600: #be6d28;
+  --color-amber-700: #a35a1f;
+  --color-amber-800: #5c3a1e;
+  --color-amber-900: #3d2714;
+
+  /* Darcula syntax-inspired semantic colors */
+  --color-cyan-400:    #6897bb;  /* numbers blue */
+  --color-cyan-500:    #6897bb;
+  --color-emerald-400: #6a8759;  /* strings green */
+  --color-emerald-500: #6a8759;
+  --color-pink-400:    #9876aa;  /* annotations purple */
+  --color-pink-500:    #9876aa;
+  --color-blue-400:    #5394ec;  /* links/info blue */
+  --color-blue-500:    #5394ec;
+  --color-red-400:     #bc3f3c;  /* errors red */
+  --color-red-500:     #bc3f3c;
+}
+
+body {
+  font-family: 'Space Grotesk', ui-sans-serif, system-ui, sans-serif;
+}
+
+/* Hide scrollbar but keep scroll */
+.scrollbar-none {
+  scrollbar-width: none;
+}
+.scrollbar-none::-webkit-scrollbar {
+  display: none;
+}
+
