@@ -12,6 +12,10 @@ dist
 dist-ssr
 *.local
 
+# Personal / internal docs
+roadmap.md
+docs/
+
 # Editor directories and files
 .vscode/*
 !.vscode/extensions.json
