@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="240px" height="240px">
+  <!-- Hat -->
+  <path d="M8,20 C8,10 16,4 24,4 C32,4 40,10 40,20 L40,26 C40,28 38,30 36,30 L12,30 C10,30 8,28 8,26 Z" fill="#ffffff" stroke="#ddd" stroke-width="0.5"/>
+  <!-- Hat ears -->
+  <ellipse cx="10" cy="18" rx="4" ry="6" fill="#ffffff" stroke="#ddd" stroke-width="0.5"/>
+  <ellipse cx="38" cy="18" rx="4" ry="6" fill="#ffffff" stroke="#ddd" stroke-width="0.5"/>
+  <!-- Face -->
+  <ellipse cx="24" cy="28" rx="12" ry="10" fill="#fdd835"/>
+  <!-- Eyes -->
+  <circle cx="20" cy="26" r="2.5" fill="#333"/>
+  <circle cx="28" cy="26" r="2.5" fill="#333"/>
+  <circle cx="20.8" cy="25.2" r="0.8" fill="#fff"/>
+  <circle cx="28.8" cy="25.2" r="0.8" fill="#fff"/>
+  <!-- Mouth -->
+  <path d="M20,32 Q24,36 28,32" fill="none" stroke="#333" stroke-width="1.5" stroke-linecap="round"/>
+  <!-- Body -->
+  <rect x="16" y="36" width="16" height="8" rx="2" fill="#5eb1ef"/>
+  <!-- Backpack -->
+  <rect x="14" y="37" width="3" height="7" rx="1.5" fill="#4caf50"/>
+</svg>

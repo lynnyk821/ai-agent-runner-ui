@@ -4,7 +4,7 @@ export type AgentRole = 'QA' | 'DEV' | 'CODE_REVIEW' | 'PM' | 'GENERAL';
 
 export type Severity = 'critical' | 'error' | 'warning' | 'info';
 
-export type IntegrationType = 'slack' | 'shortcut' | 'sentry';
+export type IntegrationType = 'github' | 'slack' | 'shortcut' | 'sentry';
 
 export interface Report {
   id: string;

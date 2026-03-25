@@ -61,11 +61,23 @@ src/
 │   │   ├── types.ts
 │   │   ├── TaskHistory.tsx
 │   │   └── TaskDetail.tsx
+│   ├── settings/              # ← Settings feature
+│   │   ├── api/
+│   │   │   └── settings.ts    # Config, GitHub OAuth, repos API + mock fallbacks
+│   │   ├── components/
+│   │   │   ├── GitHubSection.tsx  # GitHub OAuth + repo clone/local path
+│   │   │   ├── IntegrationCard.tsx
+│   │   │   ├── AgentCard.tsx
+│   │   │   ├── UISection.tsx
+│   │   │   └── Skeletons.tsx
+│   │   ├── hooks/
+│   │   │   └── useSettings.ts # react-query hooks for config, repos, GitHub
+│   │   ├── types.ts
+│   │   ├── Settings.tsx
+│   │   └── GitHubCallback.tsx # OAuth callback (popup, no layout)
 │   ├── Home.tsx
 │   ├── Operations.tsx
-│   ├── Errors.tsx
-│   ├── Settings.tsx
-│   └── ...
+│   └── Errors.tsx
 ├── stores/                    # Zustand stores (uiStore, agentStore)
 ├── types/                     # Global TypeScript types
 ├── App.tsx                    # Route definitions
@@ -96,7 +108,8 @@ Shared/global components go in `common/components/`.
 | `/tasks/:taskId`  | TaskDetail     | Task metadata, agent response, rerun button      |
 | `/operations`     | Operations     | Admin ops — ES sync, data-access-api controls    |
 | `/errors`         | Errors         | System error log with filters, pagination        |
-| `/settings`       | Settings       | Preferences, avatar picker, paths                |
+| `/settings`       | Settings       | Appearance, GitHub OAuth, repos, agents, integrations |
+| `/settings/github/callback` | GitHubCallback | OAuth popup callback (no layout)     |
 
 ## Theme
 
@@ -111,8 +124,19 @@ JetBrains Darcula-inspired dark mode with custom CSS overrides in `index.css`:
 ```
 POST /api/agents/run              → Run agent task (202 Accepted, async)
 POST /api/webhooks/shortcut       → Shortcut webhook (story state changes)
-GET  /api/agents/tasks            → Task list (paginated) — needed for UI
-GET  /api/agents/tasks/{id}       → Task detail with result — needed for UI
+GET  /api/agents/tasks            → Task list (paginated)
+GET  /api/agents/tasks/{id}       → Task detail with result
+GET  /api/config                  → Full config (global, integrations, agents)
+PUT  /api/config/agents/{role}    → Update agent config
+GET  /api/integrations/github     → GitHub OAuth connection status
+GET  /api/integrations/github/authorize → OAuth authorize URL
+POST /api/integrations/github/callback  → Exchange OAuth code
+DELETE /api/integrations/github   → Disconnect GitHub
+GET  /api/repos                   → List cloned repos
+POST /api/repos                   → Clone repo (async)
+POST /api/repos/local             → Add local path repo
+POST /api/repos/{id}/pull         → Git pull
+DELETE /api/repos/{id}            → Remove repo
 ```
 
 ### data-access-api (port 33500)

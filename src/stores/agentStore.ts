@@ -2,6 +2,8 @@ import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import bmoAvatar from '../assets/agent-bmo.svg';
 import jakeAvatar from '../assets/agent-jake.svg';
+import finnAvatar from '../assets/agent-finn.svg';
+import marcelineAvatar from '../assets/agent-marceline.svg';
 
 export interface AgentAvatar {
   id: string;
@@ -12,6 +14,8 @@ export interface AgentAvatar {
 export const avatars: AgentAvatar[] = [
   { id: 'bmo', name: 'BMO', src: bmoAvatar },
   { id: 'jake', name: 'Jake', src: jakeAvatar },
+  { id: 'finn', name: 'Finn', src: finnAvatar },
+  { id: 'marceline', name: 'Marcy', src: marcelineAvatar },
 ];
 
 function resolveAvatar(id: string, customUrl: string | null): string {
@@ -26,6 +30,7 @@ interface AgentStore {
   avatar: string;
   setAvatar: (id: string) => void;
   setCustomAvatar: (src: string) => void;
+  clearCustomAvatar: () => void;
 }
 
 export const useAgentStore = create<AgentStore>()(
@@ -39,6 +44,9 @@ export const useAgentStore = create<AgentStore>()(
       },
       setCustomAvatar: (src: string) => {
         set({ avatarId: 'custom', customUrl: src, avatar: src });
+      },
+      clearCustomAvatar: () => {
+        set({ avatarId: 'bmo', customUrl: null, avatar: bmoAvatar });
       },
     }),
     {
