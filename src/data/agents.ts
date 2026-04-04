@@ -34,7 +34,7 @@ export const agents: AgentConfig[] = [
     status: 'active',
   },
   {
-    role: 'GENERAL',
+    role: 'BASE_AGENT',
     model: 'claude-sonnet-4-6',
     timeoutMinutes: 10,
     maxBudget: 5.0,

@@ -4,7 +4,7 @@ import type { TaskListItem, TaskDetail, TaskRerun, TaskPage, TaskSource, TaskLis
 
 // --- Backend DTOs ---
 
-type BackendTaskType = 'QA_REVIEW' | 'DEV_TASK' | 'CODE_REVIEW' | 'PM_TASK' | 'GENERAL_TASK';
+type BackendTaskType = 'QA_REVIEW' | 'DEV_TASK' | 'CODE_REVIEW' | 'PM_TASK' | 'BASE_AGENT';
 type BackendTaskSource = 'API' | 'SHORTCUT' | 'SLACK';
 
 interface BackendTaskListItem {
@@ -59,7 +59,7 @@ const typeMap: Record<BackendTaskType, AgentRole> = {
   DEV_TASK: 'DEV',
   CODE_REVIEW: 'CODE_REVIEW',
   PM_TASK: 'PM',
-  GENERAL_TASK: 'GENERAL',
+  BASE_AGENT: 'BASE_AGENT',
 };
 
 const typeMapReverse: Record<AgentRole, BackendTaskType> = {
@@ -67,7 +67,7 @@ const typeMapReverse: Record<AgentRole, BackendTaskType> = {
   DEV: 'DEV_TASK',
   CODE_REVIEW: 'CODE_REVIEW',
   PM: 'PM_TASK',
-  GENERAL: 'GENERAL_TASK',
+  BASE_AGENT: 'BASE_AGENT',
 };
 
 const sourceMap: Record<BackendTaskSource, TaskSource> = {
@@ -85,7 +85,7 @@ const sourceMapReverse: Record<TaskSource, BackendTaskSource> = {
 function mapTaskListItem(item: BackendTaskListItem): TaskListItem {
   return {
     id: `TASK-${item.id}`,
-    type: typeMap[item.type] ?? 'GENERAL',
+    type: typeMap[item.type] ?? 'BASE_AGENT',
     description: item.description ?? '',
     status: item.status,
     source: item.source ? sourceMap[item.source] : 'manual',
@@ -130,6 +130,28 @@ function mapTaskDetail(item: BackendTaskDetail): TaskDetail {
 }
 
 // --- API functions ---
+
+export async function runAgent(
+  type: AgentRole,
+  description: string,
+): Promise<{ taskId: number; role: string; status: string }> {
+  const { data } = await apiClient.post<{ taskId: number; role: string; status: string }>(
+    '/api/agents/run',
+    { type, description },
+  );
+  return data;
+}
+
+export async function replyToTask(
+  taskId: number,
+  message: string,
+): Promise<{ taskId: number; status: string }> {
+  const { data } = await apiClient.post<{ taskId: number; status: string }>(
+    `/api/agents/tasks/${taskId}/reply`,
+    { message },
+  );
+  return data;
+}
 
 export async function fetchTasks(params?: TaskListParams): Promise<TaskPage> {
   const queryParams: Record<string, string> = {};

@@ -1,7 +1,7 @@
 import type { AgentRole, TaskStatus } from '../../../types/index.ts';
 
 const statusOptions: ('all' | TaskStatus)[] = ['all', 'PASSED', 'FAILED', 'WARNINGS', 'INVESTIGATED', 'ERROR', 'IN_PROGRESS', 'PENDING'];
-const roleOptions: ('all' | AgentRole)[] = ['all', 'QA', 'DEV', 'CODE_REVIEW', 'PM', 'GENERAL'];
+const roleOptions: ('all' | AgentRole)[] = ['all', 'QA', 'DEV', 'CODE_REVIEW', 'PM', 'BASE_AGENT'];
 
 function FilterGroup<T extends string>({ options, value, onChange }: {
   options: T[];

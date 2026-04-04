@@ -1,6 +1,6 @@
 export type TaskStatus = 'PASSED' | 'FAILED' | 'WARNINGS' | 'INVESTIGATED' | 'ERROR' | 'TIMEOUT' | 'IN_PROGRESS' | 'PENDING';
 
-export type AgentRole = 'QA' | 'DEV' | 'CODE_REVIEW' | 'PM' | 'GENERAL';
+export type AgentRole = 'QA' | 'DEV' | 'CODE_REVIEW' | 'PM' | 'BASE_AGENT';
 
 export type Severity = 'critical' | 'error' | 'warning' | 'info';
 

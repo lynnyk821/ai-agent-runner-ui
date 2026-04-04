@@ -167,7 +167,7 @@ export async function addRepo(request: AddRepoRequest): Promise<Repo> {
 
 export async function addLocalRepo(request: AddLocalRepoRequest): Promise<Repo> {
   try {
-    const { data } = await apiClient.post<Repo>('/api/repos/local', request);
+    const { data } = await apiClient.post<Repo>('/api/repos', request);
     return data;
   } catch {
     return {

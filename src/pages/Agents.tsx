@@ -25,7 +25,7 @@ interface BackendConfig {
   global: { classifierModel: string; maxConcurrentAgents: number };
 }
 
-const ROLES: AgentRole[] = ['QA', 'DEV', 'CODE_REVIEW', 'PM', 'GENERAL'];
+const ROLES: AgentRole[] = ['QA', 'DEV', 'CODE_REVIEW', 'PM', 'BASE_AGENT'];
 
 function Field({ label, value, onChange, mono = true, type = 'text' }: {
   label: string;
