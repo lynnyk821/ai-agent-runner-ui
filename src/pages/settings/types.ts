@@ -99,7 +99,7 @@ export const AGENT_MODELS = [
   { value: 'claude-haiku-4-5-20251001', label: 'Claude Haiku 4.5' },
 ] as const;
 
-export const AGENT_ROLES: AgentRole[] = ['QA', 'DEV', 'CODE_REVIEW', 'PM', 'GENERAL'];
+export const AGENT_ROLES: AgentRole[] = ['QA', 'DEV', 'CODE_REVIEW', 'PM', 'BASE_AGENT'];
 
 export const INTEGRATION_SECRETS_MAP: Record<IntegrationType, { key: string; label: string }[]> = {
   github: [

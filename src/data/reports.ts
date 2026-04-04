@@ -83,7 +83,7 @@ export const reports: Report[] = [
   },
   {
     id: 'task-009',
-    type: 'GENERAL',
+    type: 'BASE_AGENT',
     description: 'Summarize recent Sentry errors for standup',
     status: 'PASSED',
     duration: '1m 30s',
